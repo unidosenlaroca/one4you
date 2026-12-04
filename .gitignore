@@ -1,0 +1,8 @@
+
+/dist/server/
+/node_modules/
+/.vercel/
+/vercel-public/
+.env
+.env.*
+!.env.example
