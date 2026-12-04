@@ -16,13 +16,18 @@ function validate(data) {
     if (!field || typeof value !== 'string' || value.length > 3000) return false;
     if (['src','href'].includes(field.kind) && !validLink(value, field.kind === 'src')) return false;
   }
-  for (const group of ['categorias','regioes']) {
-    if (!data[group] || Object.keys(data[group]).length !== Object.keys(seed[group]).length) return false;
-    if (!Object.keys(seed[group]).every(k => typeof data[group][k] === 'string' && data[group][k].trim() && data[group][k].length <= 90)) return false;
-  }
+  const label = value => typeof value === 'string' && value.trim() && value.length <= 90;
+  const { categorias, regioes } = data;
+  if (!categorias || typeof categorias !== 'object' || Array.isArray(categorias) ||
+      !Object.keys(seed.categorias).every(key => Object.hasOwn(categorias,key)) ||
+      !Object.entries(categorias).every(([key,name]) =>
+        (Object.hasOwn(seed.categorias,key) || /^nicho-[a-f0-9]{32}$/.test(key)) && label(name))) return false;
+  if (!regioes || Object.keys(regioes).length !== Object.keys(seed.regioes).length ||
+      !Object.keys(seed.regioes).every(key => label(regioes[key]))) return false;
+
   const gallery = entry => !entry || (Array.isArray(entry) && validLink(entry[0], true) && typeof entry[1] === 'string');
   return data.produtos.every(p => p && typeof p.nome === 'string' && p.nome.trim() &&
-    Object.hasOwn(seed.categorias,p.categoria) && Object.hasOwn(seed.regioes,p.regiao) && p.regiao !== 'todas' &&
+    Object.hasOwn(categorias,p.categoria) && Object.hasOwn(regioes,p.regiao) && p.regiao !== 'todas' &&
     ['alt','descricao','apresentacao'].every(k=>typeof p[k]==='string') && validLink(p.foto,true) &&
     (p.preco == null || (Number.isFinite(p.preco) && p.preco >= 0)) &&
     gallery(p.extra) && gallery(p.complementar) &&
@@ -127,7 +132,7 @@ export default {
         let body;
         try { body = JSON.parse(raw); } catch { return json({error:'JSON inválido.'},400); }
         const {revision,data} = body ?? {};
-        if (!Number.isInteger(revision) || revision < 0 || !validate(data)) return json({error:'Confira os campos obrigatórios, links, fotos e preços.'},400);
+        if (!Number.isInteger(revision) || revision < 0 || !validate(data)) return json({error:'Confira as categorias, os campos obrigatórios, os links, as fotos e os preços.'},400);
         const saved = await current(env);
         if (revision !== saved.revision) return contentConflict();
         const existingVideos = new Set(saved.data.produtos.map(product => product.video?.arquivo));

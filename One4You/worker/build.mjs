@@ -25,7 +25,7 @@ try {
       .replaceAll("videos[produtoAberto.foto]",'produtoAberto.video')
       .replaceAll("videos[produto.foto]",'produto.video')
       .replaceAll("fotosDeVitrine[produto.foto]",'produto.vitrine');
-  let page = content.page.replace('<script defer="" src="catalogo.js?v=8"></script>', '<script src="/conteudo.js" defer></script><script defer src="/catalogo.js?v=14"></script>');
+  let page = content.page.replace('<script defer="" src="catalogo.js?v=8"></script>', '<script src="/conteudo.js" defer></script><script defer src="/catalogo.js?v=15"></script>');
   if (vercel) {
     page = page.replace('</footer>', '<div class="privacy-links"><a href="/privacidade">Privacidade</a><button type="button" id="privacy-preferences">Preferências de cookies</button></div></footer>');
     page = page.replace('</head>', '<link rel="stylesheet" href="/privacy.css"><script src="/privacy.js" defer></script></head>');

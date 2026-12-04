@@ -190,7 +190,18 @@ if (window.one4you?.catalogoInicial) {
 }
 const cards = document.querySelector('#produtos');
 const busca = document.querySelector('#busca');
-const filtros = [...document.querySelectorAll('[data-category]')];
+const barraFiltros = document.querySelector('.catalog-controls .filters');
+const filtros = [...barraFiltros.querySelectorAll('[data-category]')];
+for (const [categoria, nome] of Object.entries(categorias)) {
+  if (filtros.some(filtro => filtro.dataset.category === categoria)) continue;
+  const filtro = document.createElement('button');
+  filtro.type = 'button';
+  filtro.dataset.category = categoria;
+  filtro.setAttribute('aria-pressed', 'false');
+  filtro.textContent = nome;
+  barraFiltros.append(filtro);
+  filtros.push(filtro);
+}
 const listaRegioes = document.querySelector('#regioes');
 const detalhe = document.querySelector('#detalhe');
 const modelo = document.querySelector('#cartao');

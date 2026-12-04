@@ -13,7 +13,7 @@ let savedVideoUrls = new Set();
 const sectionCopy = {
   products: ['Produtos', 'Encontre um produto para editar ou adicione um novo.'],
   pages: ['Conteúdo do site', 'Abra a parte da vitrine que você quer editar.'],
-  labels: ['Categorias e regiões', 'Edite os nomes que aparecem nos filtros da vitrine.'],
+  labels: ['Categorias e regiões', 'Crie nichos e edite os nomes que aparecem nos filtros da vitrine.'],
 };
 
 function element(tag, text, className) {
@@ -288,6 +288,52 @@ function pages() {
   }
 }
 
+function labels() {
+  for (const [key,title] of [['categorias','Categorias'],['regioes','Regiões']]) {
+    const section = element('details',null,'page-group');
+    section.open = true;
+    section.append(element('summary',title));
+    const fields = element('div',null,'fields');
+    const entries = state.data[key];
+    for (const [id,name] of Object.entries(entries)) {
+      input(fields,name,name,value => { entries[id] = value; }).maxLength = 90;
+    }
+    if (key === 'categorias') {
+      const form = element('form',null,'field wide');
+      const label = element('label','Nome do nicho');
+      const name = element('input');
+      name.id = 'new-category-name';
+      name.required = true;
+      name.maxLength = 90;
+      name.placeholder = 'Ex. Eletrônicos';
+      label.append(name);
+      const add = element('button','Adicionar nicho','new-product');
+      add.type = 'submit';
+      form.append(label,add);
+      name.addEventListener('input',() => name.setCustomValidity(''));
+      form.addEventListener('submit',event => {
+        event.preventDefault();
+        const value = name.value.trim();
+        if (!value) {
+          name.setCustomValidity('Informe o nome do nicho.');
+        } else if (Object.values(entries).some(item => normalize(item.trim()) === normalize(value))) {
+          name.setCustomValidity('Já existe um nicho com esse nome.');
+        }
+        if (!name.reportValidity()) return;
+
+        const id = 'nicho-' + crypto.randomUUID().replaceAll('-','');
+        entries[id] = value;
+        changed();
+        render();
+        document.getElementById(name.id).focus({ preventScroll:true });
+      });
+      fields.append(form);
+    }
+    section.append(fields);
+    editor.append(section);
+  }
+}
+
 function render() {
   editor.replaceChildren();
   const [title,description]=sectionCopy[activeTab];
@@ -296,17 +342,7 @@ function render() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed',String(b.dataset.tab===activeTab));
   if (activeTab==='products') products();
   if (activeTab==='pages') pages();
-  if (activeTab==='labels') {
-    for (const [key,title] of [['categorias','Categorias'],['regioes','Regiões']]) {
-      const panel = element('details',null,'page-group');
-      panel.open = true;
-      panel.append(element('summary',title));
-      const fields = element('div',null,'fields');
-      for (const [k,name] of Object.entries(state.data[key])) input(fields,name,name,v=>state.data[key][k]=v);
-      panel.append(fields);
-      editor.append(panel);
-    }
-  }
+  if (activeTab==='labels') labels();
 }
 
 async function api(path, options) {
