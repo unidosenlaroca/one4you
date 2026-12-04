@@ -23,11 +23,13 @@ async function choose(choice) {
       method:'POST',
       headers:{ 'Content-Type':'application/json' },
       body:JSON.stringify({ choice }),
+      signal:AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error();
+    const saved = await response.json();
     dialog.close();
     preference.focus({ preventScroll:true });
-    if (choice === 'accepted') countVisit();
+    if (saved.choice === 'accepted') countVisit();
   } catch {
     feedback.textContent = 'Não foi possível guardar a escolha. Tente novamente.';
   } finally {
@@ -39,7 +41,12 @@ async function choose(choice) {
 preference.addEventListener('click',() => { if (!dialog.open) dialog.show(); });
 yes.addEventListener('click',() => choose('accepted'));
 no.addEventListener('click',() => choose('declined'));
-fetch('/api/privacy/consent').then(response => response.json()).then(({ choice }) => {
+fetch('/api/privacy/consent', { signal:AbortSignal.timeout(5000) }).then(response => {
+  if (!response.ok) throw new Error();
+  return response.json();
+}).then(({ choice }) => {
   if (choice === 'accepted') countVisit();
   if (!choice && !dialog.open) dialog.show();
-}).catch(() => {});
+}).catch(() => {
+  if (!dialog.open) dialog.show();
+});

@@ -1,3 +1,4 @@
+const adminApi = document.body.dataset.adminPath ? document.body.dataset.adminPath + '/api' : '/api/admin';
 const editor = document.querySelector('#editor');
 const publish = document.querySelector('#publish');
 const statusLine = document.querySelector('#status');
@@ -85,7 +86,7 @@ function input(parent,label,value,onChange,{type='text',wide=false,options,uploa
       publish.disabled = true;
       status('Enviando arquivo…');
       try {
-        const result = await api('/api/admin/media',{method:'POST',body:item,headers:{'Content-Type':item.type}});
+        const result = await api(adminApi + '/media',{method:'POST',body:item,headers:{'Content-Type':item.type}});
         control.value = result.url;
         setValue(result.url);
       } catch (error) {
@@ -326,7 +327,7 @@ publish.addEventListener('click',async()=>{
   saving=true;
   status('Publicando…');
   try {
-    const result=await api('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:state.revision,data:state.data})});
+    const result=await api(adminApi + '/content',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:state.revision,data:state.data})});
     state.revision=result.revision;
     rememberVideoUrls();
     dirty=false;
@@ -342,4 +343,4 @@ publish.addEventListener('click',async()=>{
 addEventListener('beforeunload',event=>{
   if (dirty) {event.preventDefault(); event.returnValue='';}
 });
-api('/api/admin/content').then(data=>{state=data;rememberVideoUrls();render();status('Nenhuma alteração pendente.');}).catch(error=>status(error.message,true));
+api(adminApi + '/content').then(data=>{state=data;rememberVideoUrls();render();status('Nenhuma alteração pendente.');}).catch(error=>status(error.message,true));

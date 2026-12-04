@@ -1,25 +1,30 @@
 import { createApplication, readConfig } from '../server/application.js';
-import { nodeRequest, writeResponse } from '../server/node-http.js';
 
 let app;
 let config;
 
-export default async function handler(req,res) {
+function plain(message, status) {
+  return new Response(message, {
+    status,
+    headers:{ 'Cache-Control':'no-store', 'Content-Type':'text/plain; charset=utf-8' },
+  });
+}
+
+async function handle(request) {
   try {
     config ??= readConfig();
     app ??= createApplication(config);
   } catch {
-    console.error('Configure o ambiente do One4You na Vercel.');
-    res.writeHead(503, { 'Cache-Control':'no-store' });
-    return res.end('Serviço em configuração.');
+    console.error('Confira SITE_ORIGIN e SUPABASE_URL nas variáveis do One4You.');
+    return plain('Serviço em configuração.',503);
   }
 
-  let request;
-  try {
-    request = nodeRequest(req,config.origin,true);
-  } catch {
-    res.writeHead(404, { 'Cache-Control':'no-store' });
-    return res.end('Página não encontrada.');
+  const url = new URL(request.url);
+  const path = url.pathname === '/api/one4you' ? url.searchParams.get('one4youRoute') : url.pathname;
+  if (!path || !/^\/(?!\/)[a-z\d/._-]*$/i.test(path) || path.includes('..')) {
+    return plain('Página não encontrada.',404);
   }
-  writeResponse(res,await app(request));
+  return app(new Request(config.origin + path,request));
 }
+
+export { handle as GET, handle as HEAD, handle as POST, handle as PUT };

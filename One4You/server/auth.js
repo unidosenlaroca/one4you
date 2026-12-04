@@ -30,8 +30,14 @@ export function adminAuth(config, backend) {
   const pendingName = prefix + 'one4you_pending';
   const sessionName = prefix + 'one4you_admin';
   const key = Buffer.from(config.cookieKey ?? '', 'hex');
-  const ready = backend.ready && uuid.test(config.adminId ?? '') && key.length === 32 &&
-    /^[a-f\d]{64}$/i.test(config.cookieKey);
+  const missing = [
+    !config.url && 'SUPABASE_URL',
+    !config.publicKey && 'SUPABASE_PUBLISHABLE_KEY',
+    !config.secretKey && 'SUPABASE_SECRET_KEY',
+    !uuid.test(config.adminId ?? '') && 'ADMIN_USER_ID',
+    (key.length !== 32 || !/^[a-f\d]{64}$/i.test(config.cookieKey)) && 'AUTH_COOKIE_KEY',
+  ].filter(Boolean);
+  const ready = backend.ready && missing.length === 0;
   const setupEnabled = (config.setupToken?.length ?? 0) >= 32;
   const setPending = (value, seconds) => cookie(pendingName, value, seconds, secure);
   const setSession = (value, seconds) => cookie(sessionName, value, seconds, secure);
@@ -171,24 +177,27 @@ export function adminAuth(config, backend) {
     return withCookies(json({ ok: true }), setPending('', 0), setSession(token, sessionSeconds));
   }
 
-  async function handle(request, path) {
-    if (request.method !== 'POST') return json({ error: 'Método inválido.' }, 405);
-    if (!ready) return json({ error: 'O acesso administrativo ainda está em configuração.' }, 503);
+  async function handle(request, action) {
+    if (!['login','enroll','verify','logout'].includes(action)) return json({ error:'Página não encontrada.' },404);
+    if (request.method !== 'POST') return json({ error:'Método inválido.' },405);
+    if (!ready) {
+      console.error('Confira as variáveis do painel One4You: ' + missing.join(', '));
+      return json({ error:'O acesso administrativo ainda está em configuração.' },503);
+    }
 
-    if (path === '/api/auth/logout') {
+    if (action === 'logout') {
       const hash = sessionHash(request);
       if (hash) await backend.db('one4you_admin_sessions?token_hash=eq.' + hash, { method: 'DELETE' });
-      return withCookies(new Response(null, { status: 303, headers: { Location: '/admin/entrar' } }),
+      return withCookies(new Response(null, { status: 303, headers: { Location: config.adminPath + '/entrar' } }),
         setPending('', 0), setSession('', 0));
     }
     const body = await smallJson(request);
     if (!body) return json({ error: 'Dados inválidos.' }, 400);
-    if (path === '/api/auth/login') return login(body);
+    if (action === 'login') return login(body);
     const state = readPending(request);
     if (!state) return json({ error: 'O acesso expirou. Recomece pela senha.' }, 401);
-    if (path === '/api/auth/enroll') return enroll(state, body);
-    if (path === '/api/auth/verify') return verify(state, body);
-    return json({ error: 'Página não encontrada.' }, 404);
+    if (action === 'enroll') return enroll(state, body);
+    return verify(state, body);
   }
 
   return { handle, isAdmin };

@@ -183,6 +183,11 @@ const fotosComplementares = {
 };
 
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+if (window.one4you?.catalogoInicial) {
+  const aviso = document.querySelector('#catalog-connection');
+  aviso.textContent = 'Exibindo a seleção inicial enquanto o catálogo atualizado está indisponível.';
+  aviso.hidden = false;
+}
 const cards = document.querySelector('#produtos');
 const busca = document.querySelector('#busca');
 const filtros = [...document.querySelectorAll('[data-category]')];

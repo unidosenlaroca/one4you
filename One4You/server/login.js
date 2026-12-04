@@ -11,8 +11,7 @@ function show(step) {
   forms[step].querySelector('input').focus();
 }
 
-for (const [step, route] of Object.entries({ password:'login', setup:'enroll', totp:'verify' })) {
-  const form = forms[step];
+for (const form of Object.values(forms)) {
   form.addEventListener('submit',async event => {
     event.preventDefault();
     const submit = form.querySelector('button');
@@ -21,7 +20,7 @@ for (const [step, route] of Object.entries({ password:'login', setup:'enroll', t
     const payload = Object.fromEntries(new FormData(form));
     form.querySelector('input[type="password"], input[name="code"]').value = '';
     try {
-      const response = await fetch('/api/auth/' + route, {
+      const response = await fetch(form.action, {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         body:JSON.stringify(payload),
@@ -30,7 +29,7 @@ for (const [step, route] of Object.entries({ password:'login', setup:'enroll', t
       if (!response.ok) throw new Error(result.error);
       status.textContent = '';
       if (result.ok) {
-        location.replace('/admin');
+        location.replace(document.body.dataset.adminPath);
         return;
       }
       if (result.qr) {

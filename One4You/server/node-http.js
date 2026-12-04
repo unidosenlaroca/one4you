@@ -1,10 +1,9 @@
 import { Readable } from 'node:stream';
 
-export function nodeRequest(req, origin, vercel = false) {
+export function nodeRequest(req, origin) {
   const incoming = new URL(req.url,origin);
   if (incoming.origin !== origin) throw new TypeError('Endereço inválido.');
-  const path = vercel && incoming.pathname === '/api/one4you' ?
-    incoming.searchParams.get('one4youRoute') : incoming.pathname;
+  const path = incoming.pathname;
   if (!path || !/^\/(?!\/)[a-z\d/._-]*$/i.test(path) || path.includes('..')) {
     throw new TypeError('Rota inválida.');
   }

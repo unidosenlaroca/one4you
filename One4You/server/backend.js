@@ -51,7 +51,12 @@ export function supabaseBackend(config) {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
       redirect: 'error', signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) throw new Error('O Supabase não concluiu a operação no banco.');
+    if (!response.ok) {
+      const details = await response.json().catch(() => null);
+      const code = typeof details?.code === 'string' && /^[a-z\d_]{1,35}$/i.test(details.code) ? details.code : '';
+      console.error('Operação no banco Supabase falhou. HTTP ' + response.status + (code ? ' (' + code + ')' : ''));
+      throw new Error('O Supabase não concluiu a operação no banco.');
+    }
     const text = await response.text();
     return text ? JSON.parse(text) : null;
   }

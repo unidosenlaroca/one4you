@@ -17,7 +17,9 @@ try {
       ...p, video:videos[p.foto], vitrine:fotosDeVitrine[p.foto], complementar:fotosComplementares[p.foto]
     }))})`);
   seed.fields = content.fields;
-  const catalogCode = `const { produtos, categorias, regioes } = window.one4you;\n` +
+  const { fields, ...catalogDefaults } = seed;
+  const fallback = JSON.stringify({...catalogDefaults, catalogoInicial:true});
+  const catalogCode = `const { produtos, categorias, regioes } = window.one4you ??= ${fallback};\n` +
     catalog.slice(end)
       .replaceAll("fotosComplementares[produto.foto]",'produto.complementar')
       .replaceAll("videos[produtoAberto.foto]",'produtoAberto.video')
@@ -37,9 +39,11 @@ try {
     '/movimento.js':readFileSync('dist/movimento.js','utf8'),
     '/admin':readFileSync('worker/admin.html','utf8').replace(
       '<a href="/signout-with-chatgpt?return_to=%2F">Sair</a>',
-      vercel ? '<form action="/api/auth/logout" method="post"><button type="submit">Sair</button></form>' :
+      vercel ? '<form action="__ADMIN_PATH__/auth/logout" method="post"><button type="submit">Sair</button></form>' :
         '<a href="/signout-with-chatgpt?return_to=%2F">Sair</a>',
-    ),
+    ).replace('src="/admin.js"',vercel ? 'src="__ADMIN_PATH__/painel.js"' : 'src="/admin.js"')
+      .replace('href="/admin"',vercel ? 'href="__ADMIN_PATH__"' : 'href="/admin"')
+      .replace('<body>',vercel ? '<body data-admin-path="__ADMIN_PATH__">' : '<body>'),
     '/admin.js':videoUrlCode + '\n' + readFileSync('worker/admin.js','utf8'),
     '/admin.css':readFileSync('worker/admin.css','utf8'),
   };

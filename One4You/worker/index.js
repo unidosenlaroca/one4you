@@ -40,8 +40,12 @@ async function current(env) {
     const data = typeof saved.payload === 'string' ? JSON.parse(saved.payload) : saved.payload;
     return {revision:saved.revision, data};
   }
+  return {revision:0, data:initialContent()};
+}
+
+function initialContent() {
   const { fields, ...defaults } = seed;
-  return {revision:0, data:{...defaults, values:{}}};
+  return {...defaults, values:{}};
 }
 
 async function saveContent(env, revision, data) {
@@ -106,7 +110,7 @@ export default {
     if (privatePath) {
       if (env.isAdmin) {
         if (!await env.isAdmin(request)) {
-          if (path === '/admin') return new Response(null,{status:302,headers:{...noCache,Location:'/admin/entrar'}});
+          if (path === '/admin') return new Response(null,{status:302,headers:{...noCache,Location:env.adminPath + '/entrar'}});
           return json({error:'Sessão administrativa necessária. Entre em outra aba para manter as edições abertas.'},401);
         }
       } else {
@@ -152,7 +156,15 @@ export default {
     }
     if (method !== 'GET' && method !== 'HEAD') return json({error:'Método inválido.'},405);
     if (path === '/conteudo.js') {
-      return new Response(method==='HEAD'?null:contentScript((await current(env)).data),{headers:{...noCache,'Content-Type':'text/javascript; charset=utf-8'}});
+      const headers = {...noCache,'Content-Type':'text/javascript; charset=utf-8'};
+      if (method === 'HEAD') return new Response(null,{headers});
+      try {
+        return new Response(contentScript((await current(env)).data),{headers});
+      } catch {
+        console.error('A vitrine exibiu o catálogo inicial porque não conseguiu ler o catálogo salvo.');
+        const data = {...initialContent(), catalogoInicial:true};
+        return new Response(contentScript(data),{headers});
+      }
     }
     if (/^\/media\/[\da-f-]{36}$/.test(path)) {
       if (env.media) return env.media.redirect(path.slice(7));
@@ -167,6 +179,7 @@ export default {
     if (Object.hasOwn(assets,path)) return embedded(request,assets[path]);
     if (!Object.hasOwn(files,path)) return new Response('Página não encontrada.',{status:404});
     const type = path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
-    return new Response(method==='HEAD'?null:files[path],{headers:{...noCache,'Content-Type':type+'; charset=utf-8'}});
+    const body = path === '/admin' && env.adminPath ? files[path].replaceAll('__ADMIN_PATH__',env.adminPath) : files[path];
+    return new Response(method==='HEAD'?null:body,{headers:{...noCache,'Content-Type':type+'; charset=utf-8'}});
   }
 };
