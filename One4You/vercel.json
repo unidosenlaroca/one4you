@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "vercel-public",
+  "rewrites": [
+    { "source": "/", "destination": "/api/one4you?one4youRoute=/" },
+    { "source": "/admin", "destination": "/api/one4you?one4youRoute=/admin" },
+    { "source": "/admin/entrar", "destination": "/api/one4you?one4youRoute=/admin/entrar" },
+    { "source": "/privacidade", "destination": "/api/one4you?one4youRoute=/privacidade" },
+    { "source": "/api/auth/:action", "destination": "/api/one4you?one4youRoute=/api/auth/:action" },
+    { "source": "/api/admin/:action", "destination": "/api/one4you?one4youRoute=/api/admin/:action" },
+    { "source": "/api/privacy/:action", "destination": "/api/one4you?one4youRoute=/api/privacy/:action" },
+    { "source": "/media/:id", "destination": "/api/one4you?one4youRoute=/media/:id" },
+    { "source": "/:file(entrada\\.js|conteudo\\.js|catalogo\\.js|movimento\\.js|styles\\.css|admin\\.js|admin\\.css)", "destination": "/api/one4you?one4youRoute=/:file" }
+  ]
+}

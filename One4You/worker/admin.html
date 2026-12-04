@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administração · One4You</title>
+<link rel="stylesheet" href="/admin.css">
+<script src="/admin.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/admin"><img src="/assets/logo-azul.png" alt=""><span>One4You<small>Administração</small></span></a>
+  <nav aria-label="Links da conta"><a href="/" target="_blank" rel="noopener">Abrir vitrine ↗</a><a href="/signout-with-chatgpt?return_to=%2F">Sair</a></nav>
+</header>
+<main class="workspace">
+  <nav class="navigation" aria-label="Seções do painel">
+    <button type="button" data-tab="products" aria-pressed="true">Produtos</button>
+    <button type="button" data-tab="pages" aria-pressed="false">Conteúdo do site</button>
+    <button type="button" data-tab="labels" aria-pressed="false">Categorias e regiões</button>
+  </nav>
+  <div class="work">
+    <div class="heading">
+      <div><h1 id="page-title">Produtos</h1><p id="page-description">Encontre um produto para editar ou adicione um novo.</p></div>
+    </div>
+    <div class="publish-bar">
+      <p id="status" role="status">Carregando a vitrine…</p>
+      <button type="button" class="publish" id="publish" disabled>Publicar alterações</button>
+    </div>
+    <div id="editor"></div>
+  </div>
+</main>
+</body>
+</html>

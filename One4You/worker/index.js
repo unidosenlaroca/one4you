@@ -1,0 +1,172 @@
+const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+const json = (body, status = 200) => Response.json(body, {status, headers:noCache});
+const mediaTypes = new Set(['image/jpeg','image/png','image/webp','image/avif','video/mp4']);
+
+function validLink(value, local = false) {
+  return typeof value === 'string' && (/^https:\/\/[^\s]+$/i.test(value) ||
+    /^#[\w-]+$/.test(value) || /^\/(?!\/)[\w/.-]+$/.test(value) ||
+    (local && /^[\w.-]+(?:\/[\w.-]+)*(?:\?v=\d+)?$/.test(value)));
+}
+
+function validate(data) {
+  if (!data || !Array.isArray(data.produtos) || data.produtos.length > 200 || !data.values) return false;
+  if (data.contact && (!validLink(data.contact) || !data.contact.startsWith('https://'))) return false;
+  for (const [key, value] of Object.entries(data.values)) {
+    const field = seed.fields.find(f => f.id === key);
+    if (!field || typeof value !== 'string' || value.length > 3000) return false;
+    if (['src','href'].includes(field.kind) && !validLink(value, field.kind === 'src')) return false;
+  }
+  for (const group of ['categorias','regioes']) {
+    if (!data[group] || Object.keys(data[group]).length !== Object.keys(seed[group]).length) return false;
+    if (!Object.keys(seed[group]).every(k => typeof data[group][k] === 'string' && data[group][k].trim() && data[group][k].length <= 90)) return false;
+  }
+  const gallery = entry => !entry || (Array.isArray(entry) && validLink(entry[0], true) && typeof entry[1] === 'string');
+  return data.produtos.every(p => p && typeof p.nome === 'string' && p.nome.trim() &&
+    Object.hasOwn(seed.categorias,p.categoria) && Object.hasOwn(seed.regioes,p.regiao) && p.regiao !== 'todas' &&
+    ['alt','descricao','apresentacao'].every(k=>typeof p[k]==='string') && validLink(p.foto,true) &&
+    (p.preco == null || (Number.isFinite(p.preco) && p.preco >= 0)) &&
+    gallery(p.extra) && gallery(p.complementar) &&
+    (!p.video || (typeof p.video.arquivo==='string' && p.video.arquivo.trim() && (!p.video.poster || validLink(p.video.poster,true)) && typeof p.video.legenda==='string')));
+}
+
+function contentConflict() {
+  return json({error:'O conteúdo mudou em outra aba. Reabra o painel antes de publicar.'},409);
+}
+
+async function current(env) {
+  const saved = env.content ? await env.content.read() :
+    await env.DB.prepare('SELECT revision, payload FROM site_content WHERE id = 1').first();
+  if (saved) {
+    const data = typeof saved.payload === 'string' ? JSON.parse(saved.payload) : saved.payload;
+    return {revision:saved.revision, data};
+  }
+  const { fields, ...defaults } = seed;
+  return {revision:0, data:{...defaults, values:{}}};
+}
+
+async function saveContent(env, revision, data) {
+  if (env.content) return env.content.save(revision,data);
+
+  const payload = JSON.stringify(data);
+  const result = revision === 0
+    ? await env.DB.prepare('INSERT OR IGNORE INTO site_content VALUES (1, 1, ?)').bind(payload).run()
+    : await env.DB.prepare('UPDATE site_content SET payload = ?, revision = revision + 1 WHERE id = 1 AND revision = ?').bind(payload,revision).run();
+  return Boolean(result.meta.changes);
+}
+
+function contentScript(data) {
+  const changes = seed.fields.filter(f => Object.hasOwn(data.values,f.id))
+    .map(f => ({id:f.id, kind:f.kind, value:f.default.replace(f.value,()=>data.values[f.id])}));
+  return `window.one4you = ${JSON.stringify(data)};
+for (const field of ${JSON.stringify(changes)}) {
+  const node = document.querySelector('[data-edit-' + field.kind + '="' + field.id + '"]');
+  if (!node) continue;
+  const text = field.kind === 'text' ? node.firstChild : node.nextSibling;
+  if (field.kind === 'text' || field.kind === 'tail') {
+    if (text?.nodeType === 3) text.nodeValue = field.value;
+  } else {
+    node.setAttribute(field.kind, field.value);
+  }
+}
+const contact = document.querySelector('#import-contact');
+if (one4you.contact && contact) {
+  contact.href = one4you.contact;
+  contact.hidden = false;
+}
+document.querySelectorAll('[data-category]').forEach(button => {
+  if (one4you.categorias[button.dataset.category] && button.tagName === 'BUTTON') {
+    button.textContent = one4you.categorias[button.dataset.category];
+  }
+});`;
+}
+
+function embedded(request, asset) {
+  const [type, encoded] = asset;
+  const bytes = Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
+  const headers = {'Content-Type':type,'Cache-Control':'public, max-age=3600','Accept-Ranges':'bytes'};
+  const range = request.headers.get('Range')?.match(/^bytes=(\d+)-(\d*)$/);
+  if (range) {
+    const start = Number(range[1]);
+    const end = Math.min(range[2] ? Number(range[2]) : bytes.length-1, bytes.length-1);
+    if (start > end) return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+bytes.length}});
+    headers['Content-Range'] = `bytes ${start}-${end}/${bytes.length}`;
+    headers['Content-Length'] = String(end-start+1);
+    return new Response(request.method==='HEAD'?null:bytes.subarray(start,end+1),{status:206,headers});
+  }
+  headers['Content-Length'] = String(bytes.length);
+  return new Response(request.method==='HEAD'?null:bytes,{headers});
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/,'') || '/';
+    const method = request.method;
+    const privatePath = path === '/admin' || path === '/admin.js' || path.startsWith('/api/admin/');
+    if (privatePath) {
+      if (env.isAdmin) {
+        if (!await env.isAdmin(request)) {
+          if (path === '/admin') return new Response(null,{status:302,headers:{...noCache,Location:'/admin/entrar'}});
+          return json({error:'Sessão administrativa necessária. Entre em outra aba para manter as edições abertas.'},401);
+        }
+      } else {
+        const id = request.headers.get('oai-authenticated-user-id');
+        const email = request.headers.get('oai-authenticated-user-email')?.toLowerCase();
+        if (!id && path === '/admin') return new Response(null,{status:302,headers:{...noCache,Location:'/signin-with-chatgpt?return_to=%2Fadmin'}});
+        if (!id || !env.ADMIN_EMAIL || email !== env.ADMIN_EMAIL.toLowerCase()) return json({error:'Acesso reservado ao administrador da One4You.'},403);
+      }
+      if (method !== 'GET' && method !== 'HEAD' && request.headers.get('Origin') !== url.origin) return json({error:'Origem inválida.'},403);
+      if (path === '/api/admin/content' && method === 'GET') return json({...await current(env),fields:seed.fields, defaults:seed.produtos});
+      if (path === '/api/admin/content' && method === 'PUT') {
+        const raw = await request.text();
+        if (raw.length > 350000) return json({error:'O conteúdo excede o limite.'},413);
+        let body;
+        try { body = JSON.parse(raw); } catch { return json({error:'JSON inválido.'},400); }
+        const {revision,data} = body ?? {};
+        if (!Number.isInteger(revision) || revision < 0 || !validate(data)) return json({error:'Confira os campos obrigatórios, links, fotos e preços.'},400);
+        const saved = await current(env);
+        if (revision !== saved.revision) return contentConflict();
+        const existingVideos = new Set(saved.data.produtos.map(product => product.video?.arquivo));
+        for (const product of data.produtos) {
+          if (!product.video) continue;
+
+          const address = supabaseVideoUrl(product.video.arquivo);
+          if (address) product.video.arquivo = address;
+          else if (!existingVideos.has(product.video.arquivo)) {
+            return json({error:publicVideoUrlError},400);
+          }
+        }
+        const updated = await saveContent(env,revision,data);
+        if (!updated) return contentConflict();
+        return json({revision:revision+1});
+      }
+      if (path === '/api/admin/media' && method === 'POST') {
+        const type = request.headers.get('Content-Type');
+        const size = Number(request.headers.get('Content-Length'));
+        if (env.media) return env.media.upload(request,type,size);
+        if (!mediaTypes.has(type) || !size || size > 12*1024*1024) return json({error:'Envie imagem JPG, PNG, WebP, AVIF ou vídeo MP4 de até 12 MB.'},400);
+        const key = crypto.randomUUID();
+        await env.BUCKET.put(key,request.body,{httpMetadata:{contentType:type}});
+        return json({url:'/media/'+key},201);
+      }
+    }
+    if (method !== 'GET' && method !== 'HEAD') return json({error:'Método inválido.'},405);
+    if (path === '/conteudo.js') {
+      return new Response(method==='HEAD'?null:contentScript((await current(env)).data),{headers:{...noCache,'Content-Type':'text/javascript; charset=utf-8'}});
+    }
+    if (/^\/media\/[\da-f-]{36}$/.test(path)) {
+      if (env.media) return env.media.redirect(path.slice(7));
+      const object = await env.BUCKET.get(path.slice(7),{range:request.headers});
+      if (!object) return new Response(null,{status:404});
+      const headers = new Headers({'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=86400','Accept-Ranges':'bytes'});
+      object.writeHttpMetadata(headers);
+      const partial = request.headers.has('Range') && object.range && 'offset' in object.range;
+      if (partial) headers.set('Content-Range',`bytes ${object.range.offset}-${object.range.offset+object.range.length-1}/${object.size}`);
+      return new Response(method==='HEAD'?null:object.body,{headers,status:partial?206:200});
+    }
+    if (Object.hasOwn(assets,path)) return embedded(request,assets[path]);
+    if (!Object.hasOwn(files,path)) return new Response('Página não encontrada.',{status:404});
+    const type = path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
+    return new Response(method==='HEAD'?null:files[path],{headers:{...noCache,'Content-Type':type+'; charset=utf-8'}});
+  }
+};

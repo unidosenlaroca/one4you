@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Entrar · One4You</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <main class="login">
+    <section class="sheet" aria-labelledby="login-title">
+      <a class="brand" href="/"><img src="/assets/logo-azul.png" alt=""> One4You</a>
+      <h1 id="login-title">Acesso administrativo</h1>
+      <form id="password-form" method="post" action="/api/auth/login">
+        <label>E-mail <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="publish" type="submit">Continuar</button>
+      </form>
+      <form id="setup-form" method="post" action="/api/auth/enroll" hidden>
+        <p>Para ativar o autenticador pela primeira vez, informe a chave de configuração.</p>
+        <label>Chave de configuração <input name="setupKey" type="password" autocomplete="off" required></label>
+        <button class="publish" type="submit">Configurar autenticador</button>
+      </form>
+      <form id="totp-form" method="post" action="/api/auth/verify" hidden>
+        <div id="setup-instructions" hidden>
+          <p>Escaneie o QR code no aplicativo autenticador ou cadastre a chave manualmente.</p>
+          <img id="setup-qr" width="240" height="240" alt="QR code do aplicativo autenticador">
+          <p>Chave manual <code id="setup-manual"></code></p>
+        </div>
+        <label>Código do autenticador <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" required></label>
+        <button class="publish" type="submit">Entrar</button>
+      </form>
+      <p id="login-status" role="status"></p>
+      <a id="restart-login" href="/admin/entrar" hidden>Voltar para a senha</a>
+      <a href="/privacidade">Privacidade e cookies</a>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Encontre Biscoff, molho Chick-fil-A, alfajores Milka e chocolates Travel Collection na One4You. Explore nossa seleção de importados.">
+  <meta name="theme-color" content="#071a3b">
+  <title>One4You — A Mala Aberta</title>
+  <link rel="icon" href="assets/logo-azul.png" type="image/png">
+  <link rel="stylesheet" href="styles.css?v=13">
+  <script src="/entrada.js"></script>
+  <script defer src="catalogo.js?v=8"></script>
+  <script defer src="movimento.js?v=5"></script>
+</head>
+<body id="inicio">
+  <a class="skip" href="#catalogo">Pular para o catálogo</a>
+  <div class="intro-screen" aria-hidden="true"><img src="assets/logo-marfim.png" width="156" height="162" alt=""></div>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <header class="header wrap">
+    <a class="brand" href="#inicio" aria-label="One4You, início">
+      <img src="assets/logo-azul.png" width="156" height="162" alt="">
+      <span>Seleção internacional</span>
+    </a>
+    <nav aria-label="Navegação principal">
+      <a href="#roteiros">Descobrir</a>
+      <a href="#catalogo">Catálogo</a>
+      <a href="#importamos">Encomendas</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+    <a class="search-link" href="#busca" aria-label="Buscar produtos"><span class="search-icon" aria-hidden="true"></span><span>Buscar</span></a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap hero-layout">
+        <div class="intro">
+          <canvas id="luz" aria-hidden="true"></canvas>
+          <div class="intro-content">
+            <p class="eyebrow"><span></span> Seleção de importados</p>
+            <h1 id="title"><span class="line"><span>Achados</span></span> <span class="line"><em>de fora<span>.</span></em></span></h1>
+            <p class="intro-copy">Importados pra matar a saudade ou provar pela primeira vez. Explore Biscoff, molho Chick-fil-A, alfajores Milka e os minichocolates da Travel Collection.</p>
+            <div class="hero-actions">
+              <a class="primary" href="#catalogo" data-magnet>Ver a seleção <span aria-hidden="true">↘</span></a>
+              <button class="secondary" type="button" id="surpresa" data-magnet hidden><span aria-hidden="true">✦</span> Me surpreenda</button>
+            </div>
+          </div>
+        </div>
+        <figure class="hero-shot">
+          <div class="hero-photo"><img src="assets/hero.webp?v=11" alt="Vitrine azul de dois nichos. À esquerda, molho Chick-fil-A, Ice Breakers e Gingham da Bath &amp; Body Works. À direita, Biscoff, Travel Collection, Cavendish e alfajores Milka." width="1200" height="1200" fetchpriority="high"></div>
+          <figcaption><span>Ala americana</span><span>Doces de viagem</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="routes wrap" id="roteiros" aria-labelledby="routes-title">
+      <div class="routes-lead">
+        <p class="eyebrow"><span></span> Explore por categoria</p>
+        <h2 id="routes-title" data-reveal>Encontre seu próximo <em>favorito.</em></h2>
+        <p>Escolha o que combina com seu dia: um doce com café, um molho para o lanche ou uma fragrância para levar na bolsa.</p>
+        <a href="#catalogo" class="text-link" data-route="todos">Ver catálogo completo <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="route-list">
+        <a class="route route-sweet" href="#catalogo" data-route="doces" data-reveal>
+          <span class="route-photo"><img src="assets/milka.webp" width="700" height="506" loading="lazy" alt=""></span>
+          <span class="route-name"><strong>Doces e snacks</strong><small>Milka, Biscoff, Travel Collection e Ice Breakers</small></span>
+          <span class="route-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="route route-sauce" href="#catalogo" data-route="molhos" data-reveal>
+          <span class="route-photo"><img src="assets/chick-burger.webp" width="720" height="510" loading="lazy" alt=""></span>
+          <span class="route-name"><strong>Molhos</strong><small>Conheça o Chick-fil-A Original</small></span>
+          <span class="route-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="route route-care" href="#catalogo" data-route="cuidados" data-reveal>
+          <span class="route-photo"><img src="assets/lemon-detalhe.webp" width="720" height="510" loading="lazy" alt=""></span>
+          <span class="route-name"><strong>Cuidados pessoais</strong><small>Géis PocketBac de bolso</small></span>
+          <span class="route-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="route route-scent" href="#catalogo" data-route="fragrancias" data-reveal>
+          <span class="route-photo"><img src="assets/gingham.webp" width="720" height="510" loading="lazy" alt=""></span>
+          <span class="route-name"><strong>Fragrâncias</strong><small>Body splash Gingham</small></span>
+          <span class="route-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="catalogo" class="catalog wrap" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <div>
+          <p class="eyebrow"><span></span> A seleção One4You</p>
+          <h2 id="catalog-title" data-reveal>O que vai <em>na mala?</em></h2>
+          <p class="catalog-copy">Filtre por região ou categoria, ou procure pelo nome do produto.</p>
+        </div>
+        <label class="search" for="busca">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="search" id="busca" aria-label="Buscar produtos" placeholder="Busque por produto ou marca" autocomplete="off">
+        </label>
+      </div>
+      <div class="catalog-shell">
+        <aside class="region-sidebar" aria-labelledby="region-title" hidden>
+          <h3 id="region-title">Por região</h3>
+          <div class="region-list" id="regioes" role="group" aria-label="Filtrar por região"></div>
+        </aside>
+        <div class="catalog-results">
+          <div class="catalog-controls">
+            <div class="filters" role="group" aria-label="Filtrar por categoria">
+              <button type="button" data-category="todos" aria-pressed="true">Todos</button>
+              <button type="button" data-category="doces" aria-pressed="false">Doces e snacks</button>
+              <button type="button" data-category="molhos" aria-pressed="false">Molhos</button>
+              <button type="button" data-category="cuidados" aria-pressed="false">Cuidados pessoais</button>
+              <button type="button" data-category="fragrancias" aria-pressed="false">Fragrâncias</button>
+            </div>
+            <p id="resultados" role="status"></p>
+          </div>
+          <div id="produtos" class="grid"></div>
+          <div id="sem-resultados" class="empty" hidden>
+            <p>Não encontramos esse produto. Tente outro nome, mude a região ou limpe os filtros.</p>
+            <button type="button" id="limpar-busca" class="details">Limpar filtros</button>
+            <a class="text-link import-empty-link" href="#importamos">Conheça as encomendas <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </div>
+      <noscript><p>Ative o JavaScript para explorar os produtos.</p></noscript>
+    </section>
+
+
+    <section id="importamos" class="import-service" aria-labelledby="import-title">
+      <div class="wrap import-layout">
+        <div class="import-content">
+          <p class="eyebrow"><span></span> Importamos para você</p>
+          <h2 id="import-title" data-reveal>O que você traria <em>na mala?</em></h2>
+          <p class="import-intro">O biscoito que vinha com o café, o molho daquele lanche ou um chocolate que você sempre quis provar. Se ele ficou fora do catálogo, conta pra gente.</p>
+          <ol class="import-steps">
+            <li><strong>Mande o nome ou uma foto.</strong> Use o direct da One4You no Instagram. Se souber o sabor ou a versão, inclua na mensagem.</li>
+            <li><strong>A gente faz a busca.</strong> Se conseguirmos trazer, você recebe o preço e a previsão de entrega antes de decidir.</li>
+          </ol>
+          <a id="import-contact" class="primary" hidden style="margin-top:21px">Consultar um produto <span aria-hidden="true">↗</span></a>
+        </div>
+        <figure class="import-visual">
+          <img class="import-main-photo" src="assets/importamos-mala.webp" width="1200" height="800" alt="Mala de couro aberta, com biscoitos Biscoff, uma lata de balas Cavendish e espaço para mais um produto." loading="lazy" decoding="async">
+          <img class="import-detail-photo" src="assets/importamos-etiqueta.webp" width="600" height="400" alt="" loading="lazy" decoding="async">
+        </figure>
+      </div>
+    </section>
+
+    <section id="sobre" class="about" aria-labelledby="about-title">
+      <div class="wrap about-layout">
+        <div>
+          <p class="eyebrow"><span></span> Por trás da One4You</p>
+          <h2 id="about-title" data-reveal>Tem coisa boa que dá vontade de <em>trazer.</em></h2>
+        </div>
+        <div class="about-copy">
+          <p>Gabriel criou a One4You para aproximar você daqueles produtos difíceis de encontrar por aqui. É um jeito de reencontrar o que você experimentou numa viagem ou de provar algo novo sem precisar viajar.</p>
+          <p>A One4You escolhe os produtos e faz a importação de forma independente.</p>
+          <a class="text-link" href="#catalogo">Voltar à seleção <span aria-hidden="true">↑</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="wrap footer-inner">
+    <a class="brand" href="#inicio" aria-label="One4You, início"><img src="assets/logo-marfim.png" width="156" height="162" alt=""></a>
+    <p>One4You · Seleção internacional</p>
+    <a href="#inicio">Voltar ao topo ↑</a>
+  </div></footer>
+
+  <template id="cartao">
+    <article class="card">
+      <div class="card-photo"><img width="720" height="510" loading="lazy" alt=""></div>
+      <div class="card-text">
+        <div class="card-meta"><p class="card-category"></p><span class="card-video" hidden>Com vídeo</span></div>
+        <h3></h3>
+        <p class="card-size"></p>
+        <div class="card-bottom">
+          <p class="card-price"></p>
+          <button type="button" class="card-open">Ver produto <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="detalhe" aria-labelledby="detail-title">
+    <div class="dialog-content">
+      <form method="dialog"><button class="close" aria-label="Fechar detalhes" autofocus>×</button></form>
+      <div class="dialog-text">
+        <p class="surprise-label" id="surpresa-label" hidden><span aria-hidden="true">✦</span> Seu achado One4You</p>
+        <p class="card-category" id="detail-category"></p>
+        <h2 id="detail-title" tabindex="-1"></h2>
+        <p id="detail-size"></p>
+        <div class="product-tabs" role="tablist" aria-label="Conteúdo do produto">
+          <button type="button" id="aba-fotos" role="tab" aria-controls="painel-fotos" aria-selected="true">Fotos</button>
+          <button type="button" id="aba-video" role="tab" aria-controls="painel-video" aria-selected="false" tabindex="-1" hidden>Vídeo</button>
+          <button type="button" id="aba-detalhes" role="tab" aria-controls="painel-detalhes" aria-selected="false" tabindex="-1">Detalhes</button>
+        </div>
+        <div id="painel-fotos" role="tabpanel" aria-labelledby="aba-fotos" tabindex="0">
+          <figure class="product-media">
+            <img id="detail-photo" width="720" height="510" alt="">
+            <figcaption id="detail-photo-caption"></figcaption>
+          </figure>
+          <div class="product-thumbs" id="galeria" role="group" aria-label="Escolher foto" hidden></div>
+        </div>
+        <div id="painel-video" role="tabpanel" aria-labelledby="aba-video" tabindex="0" hidden>
+          <figure class="product-media product-video">
+            <video id="detail-video" controls playsinline preload="none" width="540" height="960"></video>
+            <figcaption id="detail-video-caption"></figcaption>
+          </figure>
+          <p id="detail-video-error" hidden>O vídeo não carregou. Você pode continuar pelas fotos ou pelos detalhes.</p>
+        </div>
+        <div id="painel-detalhes" role="tabpanel" aria-labelledby="aba-detalhes" tabindex="0" hidden>
+          <p id="detail-description"></p>
+        </div>
+        <div class="dialog-bottom">
+          <p class="card-price" id="detail-price"></p>
+          <button class="details" type="button" id="outra-surpresa" hidden>Outro achado <span aria-hidden="true">↻</span></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

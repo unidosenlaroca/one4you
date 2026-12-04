@@ -1,0 +1,9 @@
+.privacy-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; padding: 10px 20px 20px; font-size: .9rem; }
+.privacy-links button { color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; }
+#privacy-dialog { position: fixed; inset: auto 16px 16px auto; width: min(450px,calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; z-index: 20; margin: 0; padding: 20px; color: #071a3b; background: #fffdf8; border: 1px solid #aaa293; border-radius: 12px; box-shadow: 0 8px 32px #071a3b38; }
+#privacy-dialog h2 { font-size: 1.4rem; margin: 0 0 8px; }
+#privacy-dialog p { margin: 0 0 12px; }
+#privacy-dialog p:empty { display: none; }
+.privacy-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.privacy-actions button { flex: 1; min-height: 44px; padding: 8px 12px; font: inherit; line-height: 1.2; border: 1px solid #002868; border-radius: 6px; background: #fffdf8; color: #002868; cursor: pointer; }
+.privacy-actions button:hover { background: #e8eef9; }
