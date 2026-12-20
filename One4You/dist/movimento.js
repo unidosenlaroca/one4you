@@ -231,3 +231,89 @@
   prepararLuz();
   prepararRolagem();
 })();
+
+
+// One reversible timeline shared by wheel, keyboard and touch.
+(() => {
+  const hero = document.querySelector('.hero');
+  if (!hero) return;
+  const frame = hero.querySelector('.hero-layout');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = document.createElement('div');
+  stage.className = 'travel-stage';
+  stage.setAttribute('role','img');
+  stage.setAttribute('aria-label','Lotus Biscoff Mixed Pack Travel e Cavendish & Harvey Mixed Fruit Drops');
+  function layer(name) {
+    const el = document.createElement('i');
+    el.className = name;
+    stage.append(el);
+    return el;
+  }
+  const bagShadow = layer('shade'), tinShadow = layer('shade');
+  const pack = layer('pack'), tin = layer('tin');
+  pack.innerHTML = '<b class="body"></b><b class="mouth"></b><b class="seal"></b>';
+  const stars = [[-0.8,-.76],[.81,-.6],[-.72,-.29],[.64,-.95]].map(pair=>[layer('spark'),...pair]);
+  const sweets = [-.98,.28,-.42,.04,-.82,-.21,.47,.98,.72].map((end,i)=>({
+    end, candy:i>=6, shadow:layer('shade'), item:layer(i>=6?'drop':'cookie')
+  }));
+  const progress = x=>Math.max(0,Math.min(1,x));
+  const ease = x=>x*x*(3-2*x);
+  function place(el,x,y,w,h,rotate=0,extra='') {
+    el.style.width=w+'px';
+    el.style.height=h+'px';
+    el.style.transform='translate3d('+(x-w/2)+'px,'+(y-h/2)+'px,0) rotate('+rotate+'deg) '+extra;
+  }
+  function draw() {
+    const rect=hero.getBoundingClientRect(), w=frame.clientWidth, h=frame.clientHeight;
+    const p=reduced.matches?1:progress(-rect.top/(rect.height-innerHeight));
+    const split=ease(progress(p/.36)), open=ease(progress((p-.12)/.2));
+    const center=w/2, ground=h*.815, span=Math.min(w*.43,h*.64);
+    const size=Math.min(h*.44,w*.58)*(1-.12*split);
+    const height=Math.min(size,span*1.06+(1-split)*w);
+    const x=center-span*.51*split, y=ground-height;
+    const radius=Math.min(height*.43,span*.43);
+    const tx=center+span*.54+(1-split)*span*.75;
+    place(bagShadow,x,ground,height,.085*height);
+    place(tinShadow,tx,ground,radius*2.4,.18*radius);
+    tin.style.opacity=tinShadow.style.opacity=split;
+    place(tin,tx,ground-radius,2*radius,2*radius,80*(1-split));
+    place(pack,x,y+height/2,height*.815,height,-4*split);
+    pack.children[1].style.transform='scaleY('+open+') translateY(-48%)';
+    pack.children[2].style.transform='rotate('+(-22*open)+'deg) translateY('+(-6*open)+'%)';
+    pack.children[2].style.opacity=1-ease(progress((p-.26)/.09));
+    stars.forEach(([star,a,b],i)=>{
+      const d=height*(i%2?.07:.105);
+      place(star,center+a*height*(.87+.36*split),ground+height*b,d,d,p*85);
+      star.style.opacity=1-split;
+      star.style.backgroundColor=i%2?'var(--cream)':'var(--pink)';
+    });
+    sweets.forEach(({item,shadow,candy,end},i)=>{
+      const t=progress((p-.31-i*.035)/.36);
+      const r=height*(candy?.047:.092)*(1+i%3*.1);
+      const start=candy?tx:x-height*.035;
+      const floor=ground+r*(i%3*.46-.1);
+      const top=candy?ground-radius*1.3:y+height*.14;
+      const u=Math.min(1,t/.81), bounce=progress((t-.81)/.19);
+      const cx=start+(center+span*end-start)*t;
+      const cy=top+(floor-top)*u*u-height*(candy?.23:.34)*4*u*(1-u)-r*2*bounce*(1-bounce);
+      item.style.opacity=progress(t*16);
+      item.style.zIndex=t>.25?3:1;
+      if(candy) item.style.filter='hue-rotate('+((i-6)*32)+'deg)';
+      place(item,cx,cy,r*2,r*2,(i%2?-1:1)*(t*320+i*42),'rotateX('+(t*360+38*bounce)+'deg)');
+      shadow.style.opacity=progress(1-(floor-cy)/(r*5));
+      place(shadow,cx,floor+r*.65,r*2.8,r*.57);
+    });
+  }
+  let pending=false;
+  function schedule(){
+    if(pending)return;
+    pending=true;
+    requestAnimationFrame(()=>{pending=false;draw()});
+  }
+  frame.append(stage);
+  hero.classList.add('travel');
+  draw();
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',schedule);
+  reduced.addEventListener('change',schedule);
+})();

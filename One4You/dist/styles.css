@@ -409,3 +409,38 @@ dialog{width:min(635px,calc(100% - 26px))}
   .header nav a{font-size:11px}
   .import-empty-link{display:flex;margin-inline-start:0}
 }
+
+
+/* Vitrine de viagem */
+.hero.travel{height:245svh}
+.travel .hero-layout{position:sticky;top:0;width:100%;max-width:none;height:calc(100svh - 86px);min-height:480px;overflow:clip;display:block;padding:0;background:radial-gradient(ellipse at 50% 63%,#194882,transparent 68%),linear-gradient(180deg,var(--ink),var(--navy) 79%,#123a72 84%,#061935)}
+.travel .intro{text-align:center;padding-top:3svh}
+.travel .eyebrow,.travel .hero-actions{justify-content:center}
+.travel h1{font-size:min(10vw,9svh);margin:1.5svh 0}
+.travel .line{padding-inline:.1em;margin:0}
+.travel .intro-copy{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.travel .hero-actions{position:absolute;top:calc(100svh - 154px);width:100%;margin:0;z-index:4}
+.travel .hero-shot{display:none}
+.travel-stage{position:absolute;inset:0;pointer-events:none;perspective:1000px}
+.travel-stage i,.travel-stage b{position:absolute;top:0;left:0;display:block;background: center / contain no-repeat}
+.travel-stage .pack{transform-style:preserve-3d;z-index:2}
+.travel-stage .pack b{inset:0;background-image:url(assets/travel-pack.webp)}
+.travel-stage .pack .seal{clip-path:inset(0 0 86%);transform-origin:4% 14%}
+.travel-stage .pack .body{clip-path:inset(13.9% 0 0)}
+.travel-stage .pack .mouth{top:14%;left:4%;width:92%;height:11%;border-radius:50%;background:linear-gradient(#270709,#86090d);border:2px solid #e7afa7;transform-origin:top}
+.travel-stage .tin{background-image:url(assets/travel-tin.webp)}
+.travel-stage .cookie{background-image:url(assets/travel-cookie.webp)}
+.travel-stage .drop{background-image:url(assets/travel-drop.webp)}
+.travel-stage .shade{background:radial-gradient(ellipse,#0009,transparent 68%)}
+.travel-stage .spark{background:var(--pink);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%)}
+@media(max-width:700px){
+.travel .hero-layout{height:calc(100svh - 70px)}
+.travel h1{font-size:min(16vw,8svh)}
+.travel .hero-actions{top:calc(100svh - 140px)}
+}
+@media(max-height:580px){
+.travel .hero-layout{min-height:390px;height:100svh}
+.travel .hero-actions{top:max(330px,calc(100svh - 56px))}
+.travel h1{font-size:8svh}
+}
+@media(prefers-reduced-motion:reduce){.hero.travel{height:auto}}
