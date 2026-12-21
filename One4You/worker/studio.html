@@ -348,7 +348,7 @@ const url=p=>mediaURL(p.foto);
 const uid=()=>crypto.randomUUID(),pad=n=>String(n).padStart(2,'0');
 const initial=produtos.slice();
 const standard={produtos,categorias:Object.fromEntries(Object.entries(names).slice(1)),regioes:{...regions,todas:'Todas as regiões'},contact:'',values:{}};
-async function request(path,options){let r=await fetch(api+path,options);let body=await r.json();if(!r.ok)throw Error(body.error||'Falha ao conectar ao painel');return body}
+async function request(path,options){let r=await fetch(api+path,options);if(r.status===413)throw Error('Arquivo muito grande para o servidor.');let body=await r.json().catch(()=>({error:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(body.error||'Falha ao conectar ao painel');return body}
 function storage(value){return new Promise((resolve,reject)=>{
 let op=indexedDB.open('one4you-studio-1',1);
 op.onupgradeneeded=()=>op.result.createObjectStore('store');
@@ -474,15 +474,68 @@ function field(parent,label,obj,key,type='text',fallback=''){
  if(choice)for(let [k,v] of Object.entries(type))x.add(new Option(v,k));else if(type!=='textarea')x.type=type;
  x.value=obj[key]??fallback;x.oninput=()=>{obj[key]=type==='number'?(x.value===''?null:Number(x.value)):x.value;changed()};return x
 }
+function readPhoto(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(Error('Não foi possível ler o arquivo.'));
+  reader.readAsDataURL(file)
+ })
+}
+async function preparePhoto(file){
+ const limit=4*1024*1024;
+ const image=new Image();
+ image.src=await readPhoto(file);
+ try{await image.decode()}catch{throw Error('Não foi possível abrir a imagem. Confira o formato.')}
+ if(file.size<=limit)return file;
+ const canvas=document.createElement('canvas');
+ const scale=Math.min(1,3200/Math.max(image.naturalWidth,image.naturalHeight));
+ for(let factor of [1,.8,.6,.4]){
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale*factor));
+  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale*factor));
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.91));
+  if(result&&result.size<=limit)return result
+ }
+ throw Error('Não foi possível reduzir a imagem para 4 MB. Envie uma versão menor.')
+}
 function photo(parent,label,obj,key,original=''){
- let line=node('div',parent,null,'upload'),im=node('img',line);im.alt='';let f=node('label',line,label),x=node('input',f);x.type='file';x.accept='image/png,image/webp,image/jpeg,image/avif';
- function update(){im.hidden=!(obj[key]||original);if(!im.hidden)im.src=mediaURL(obj[key]||original)}
- update();btn(line,'Limpar',()=>{obj[key]='';x.value='';update();changed()});
- x.onchange=async()=>{let file=x.files[0];if(!file)return;if(!x.accept.split(',').includes(file.type)||file.size>12*1024*1024)return report('Use uma imagem válida de até 12 MB.');
- pending++;save.disabled=true;report('Carregando…');
- try{let test=new Image();test.src=URL.createObjectURL(file);try{await test.decode()}finally{URL.revokeObjectURL(test.src)}
- obj[key]=local?await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)}):(await request('/media',{method:'POST',headers:{'Content-Type':file.type},body:file})).url;update();changed()}
- catch(e){report('Falha na imagem. '+e.message)}finally{save.disabled=!!--pending}}
+ const line=node('div',parent,null,'upload'),im=node('img',line);im.alt='';
+ const f=node('label',line,label),x=node('input',f);
+ x.type='file';x.accept='image/png,image/webp,image/jpeg,image/avif';
+ node('small',f,'JPG, PNG, WebP ou AVIF até 20 MB. Acima de 4 MB, a imagem será otimizada.');
+ function update(){
+  im.hidden=!(obj[key]||original);
+  if(!im.hidden)im.src=mediaURL(obj[key]||original);else im.removeAttribute('src')
+ }
+ update();
+ const link=btn(line,'Usar link',()=>{
+  const value=prompt('Cole o link HTTPS direto da imagem',/^https:/.test(obj[key])?obj[key]:'')?.trim();
+  if(!value)return;
+  if(!safe(value)||!/^https:\/\//i.test(value))return report('Use um endereço HTTPS válido.');
+  replacePhoto(async()=>value)
+ });
+ const clear=btn(line,'Limpar',()=>{obj[key]='';x.value='';update();changed()});
+ async function replacePhoto(source){
+  pending++;x.disabled=link.disabled=clear.disabled=save.disabled=true;report('Carregando imagem…');
+  try{
+   const next=await source();
+   if(!safe(next))throw Error('Endereço da imagem inválido.');
+   const test=new Image();test.src=next;
+   try{await test.decode()}catch{throw Error('A imagem não abriu pelo link. Confira o acesso ou envie o arquivo novamente.')}
+   obj[key]=next;update();changed();report('Imagem pronta. Salve para aplicar.')
+  }catch(e){report('Falha na imagem. '+e.message)}
+  finally{x.value='';x.disabled=link.disabled=clear.disabled=false;save.disabled=!!--pending}
+ }
+ x.onchange=()=>{
+  const file=x.files[0];if(!file)return;
+  if(!x.accept.split(',').includes(file.type)||file.size>20*1024*1024){x.value='';return report('Use JPG, PNG, WebP ou AVIF de até 20 MB.')}
+  return replacePhoto(async()=>{
+   const body=await preparePhoto(file);
+   if(local)return readPhoto(body);
+   return (await request('/media',{method:'POST',headers:{'Content-Type':body.type},body})).url
+  })
+ }
 }
 const lists=[produtos,cfg.hero,cfg.belt,cfg.routes];
 function reorder(parent,list,i){
@@ -565,7 +618,7 @@ function draw(){
  field(card,'Preço em reais (opcional)',p,'preco','number').step='.01';field(card,'Quantidade e peso',p,'apresentacao');field(card,'Descrição',p,'descricao','textarea');field(card,'Texto alternativo',p,'alt');
  photo(card,'Foto do catálogo',p,'foto');photo(card,'Recorte para animações (opcional)',p,'destaque');
  for(let k of ['extra','complementar']){p[k]??=['',''];photo(card,k==='extra'?'Segunda foto':'Terceira foto',p[k],0);field(card,'Legenda',p[k],1)}
- p.video??={arquivo:'',legenda:''};field(card,'Vídeo • URL pública',p.video,'arquivo');field(card,'Legenda do vídeo',p.video,'legenda');
+ p.video??={arquivo:'',legenda:''};photo(card,'Capa do vídeo (opcional)',p.video,'poster');field(card,'Vídeo • URL pública',p.video,'arquivo');field(card,'Legenda do vídeo',p.video,'legenda');
  }else list.forEach((item,i)=>{
  let card=box(pad(i+1)+' / '+pad(list.length));reorder(card,list,i);let pick=field(card,'Produto',item,'id',options);pick.onchange=()=>{if(tab===1){item.original=false;item.image=''}draw()};
  if(tab===1){photo(card,'PNG da hero',item,'image',item.original?'':byID(item.id)?.destaque||byID(item.id)?.foto);return}
@@ -645,7 +698,7 @@ function detail(i){last=i;let p=produtos[i];$('dialog small').textContent=names[
 if(p.preco!=null)$('dialog strong').textContent+=' · '+p.preco.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 modal.querySelectorAll('.more').forEach(el=>el.remove());
 for(const extra of [p.extra,p.complementar])if(extra?.[0]){let img=new Image();img.className='more';img.alt=extra[1];img.src=mediaURL(extra[0]);modal.append(img)}
-if(p.video?.arquivo){let v=document.createElement('video');v.controls=true;v.className='more';v.style.width='100%';v.src=mediaURL(p.video.arquivo);v.title=p.video.legenda;modal.append(v);modal.onclose=()=>v.pause()}
+if(p.video?.arquivo){let v=document.createElement('video');v.controls=true;v.className='more';v.style.width='100%';v.src=mediaURL(p.video.arquivo);if(p.video.poster)v.poster=mediaURL(p.video.poster);v.title=p.video.legenda;modal.append(v);modal.onclose=()=>v.pause()}
 modal.showModal()}
 function surprise(){detail((last+1+Math.floor(Math.random()*(produtos.length-1)))%produtos.length)}
 function copyOrder(btn,p){let t=document.createElement('textarea');t.value=L.msg+' '+(p||'[nome do produto]')+'.';btn.after(t);t.select();if(document.execCommand('copy')){t.remove();btn.textContent=L.copied}}
