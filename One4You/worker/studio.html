@@ -1,5 +1,11 @@
 <!doctype html><html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>One4You • Achados de fora</title>
 <style>.keep-line{white-space:nowrap}
+/* Keep mobile scenes in normal document flow, including during browser chrome changes. */
+:is(#intro,#claim,#routes).sticky-scene > :is(.pin,.screen){
+ position:sticky;top:0;height:100vh;height:100dvh;
+}
+.sticky-scene::after{content:"";display:block;height:var(--scene-scroll)}
+
 /* First paint while the catalog and flight timeline are loading. */
 .pin :is(.endtitle,.product,.floor,.caption,.shade,#smoke,.featureNav){opacity:0}
 .pin :is(.caption,.product,.featureNav,.jet){visibility:hidden}
@@ -685,6 +691,19 @@ function fitTitle(){
 fitTitle();
 document.fonts.ready.then(fitTitle);
 new ResizeObserver(fitTitle).observe($('.pin'));
+
+const nativePin=navigator.maxTouchPoints>0||matchMedia('(max-width:900px), (pointer:coarse)').matches;
+function scene(id,units){
+ const container=$('#'+id),panel=container.querySelector('.pin,.screen');
+ if(!nativePin)return {pin:panel,end:()=>'+='+innerHeight*units/100};
+ container.style.setProperty('--scene-scroll',units+(CSS.supports('height','1svh')?'svh':'vh'));
+ container.classList.add('sticky-scene');
+ return {end:()=>'+='+(container.offsetHeight-panel.offsetHeight)}
+}
+function releaseScene(id){
+ const el=$('#'+id);
+ el.classList.remove('sticky-scene');el.style.removeProperty('--scene-scroll')
+}
 gsap.registerPlugin(ScrollTrigger);const media=gsap.matchMedia();
 media.add({motion:'(prefers-reduced-motion:no-preference)',reduce:'(prefers-reduced-motion:reduce)'},ctx=>{
 const flight=gsap.timeline({paused:true,defaults:{ease:'none'}}),set=gsap.set;
@@ -724,7 +743,8 @@ flight.to(slides[i-1],{xPercent:fx.slide==='side'?-8:0,yPercent:fx.slide==='up'?
 flight.to({x:0},{x:1,duration:6},100+(slides.length-1)*22);
 flight.eventCallback('onUpdate',()=>{let i=Math.max(0,Math.min(slides.length-1,Math.floor((flight.time()-110)/22)+1));[...dots.children].forEach((b,k)=>b.classList.toggle('on',k===i))});
 if(ctx.conditions.reduce||fx.approach==='none'||!active.includes('intro')){flight.progress(1);showSlide(0)}
-else ScrollTrigger.create({id:'flight',refreshPriority:priority('intro'),trigger:'#intro',pin:$('.pin'),start:'top top',end:()=>'+='+innerHeight*cfg.speed.hero*flight.duration()/10000,scrub:true,animation:flight,invalidateOnRefresh:true});
+else ScrollTrigger.create({id:'flight',refreshPriority:priority('intro'),trigger:'#intro',start:'top top',...scene('intro',cfg.speed.hero*flight.duration()/100),scrub:true,animation:flight,invalidateOnRefresh:true});
+return ()=>releaseScene('intro')
 });
 let cat='todos',last=-1;
 for(let key in names){let b=document.createElement('button');b.textContent=names[key];b.dataset.id=key;b.onclick=()=>{cat=key;render()};$('.filters').insertBefore(b,region)}
@@ -807,11 +827,18 @@ if(stops.length)travel(0);else $('#routes').hidden=true;
 if(ids.length<2)document.querySelectorAll('.steps .arrow').forEach(b=>b.hidden=true);
 if(safe(cfg.images.window))document.querySelectorAll('.pane div').forEach(el=>el.style.backgroundImage='url('+JSON.stringify(cfg.images.window)+')');
 gsap.matchMedia().add('(prefers-reduced-motion:no-preference)',()=>{
-if(active.includes('claim')&&ids.length>1&&fx.belt==='scroll')claimST=ScrollTrigger.create({refreshPriority:priority('claim'),trigger:'#claim',pin:$('#claim .screen'),start:'top top',end:()=>'+='+innerHeight*cfg.speed.belt/100*(ids.length-1),snap:fx.snap==='no'?false:{snapTo:1/(ids.length-1),directional:false,delay:.16,duration:{min:.12,max:.32}},onUpdate:self=>belt(self.progress*(ids.length-1))});
-if(active.includes('routes')&&stops.length>1&&fx.route!=='manual')routeST=ScrollTrigger.create({refreshPriority:priority('routes'),trigger:'#routes',pin:$('#routes .screen'),start:'top top',end:()=>'+='+innerHeight*cfg.speed.routes/100*(stops.length-1),onUpdate:self=>travel(self.progress*(stops.length-1))});
-return()=>{claimST=routeST=null;if(ids.length)belt(0);if(stops.length)travel(0)}
+if(active.includes('claim')&&ids.length>1&&fx.belt==='scroll')claimST=ScrollTrigger.create({refreshPriority:priority('claim'),trigger:'#claim',start:'top top',...scene('claim',cfg.speed.belt*(ids.length-1)),snap:fx.snap==='no'?false:{snapTo:1/(ids.length-1),directional:false,delay:.16,duration:{min:.12,max:.32}},onUpdate:self=>belt(self.progress*(ids.length-1))});
+if(active.includes('routes')&&stops.length>1&&fx.route!=='manual')routeST=ScrollTrigger.create({refreshPriority:priority('routes'),trigger:'#routes',start:'top top',...scene('routes',cfg.speed.routes*(stops.length-1)),onUpdate:self=>travel(self.progress*(stops.length-1))});
+return()=>{releaseScene('claim');releaseScene('routes');claimST=routeST=null;if(ids.length)belt(0);if(stops.length)travel(0)}
 });
-window.addEventListener('resize',()=>{if(ids.length)belt(pos)});
+let sceneRefresh;
+window.addEventListener('resize',()=>{
+ if(ids.length)belt(pos);
+ if(nativePin){
+  clearTimeout(sceneRefresh);
+  sceneRefresh=setTimeout(()=>ScrollTrigger.refresh(),180)
+ }
+});
 $('#order').onsubmit=e=>{e.preventDefault();copyOrder($('#order button'),$('#wish').value.trim())};$('#wish').oninput=()=>$('#order button').textContent=L.copy;
 window.addEventListener('load',()=>ScrollTrigger.refresh())
 
