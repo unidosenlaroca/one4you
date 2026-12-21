@@ -19,6 +19,8 @@ function validStudio(data){
  const place=x=>/^[a-z0-9]{2,5}$/i.test(x.code)&&color(x.tone)&&img(x.image)&&img(x.background)&&(x.strength===undefined||range(x.strength,0,100));
  const values=(obj,fn)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.values(obj).every(v=>fn(v));
  const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+ if(s.packing!==undefined&&(!Array.isArray(s.packing)||s.packing.length>3||
+ !s.packing.every(id=>id===''||ids.has(id))||new Set(s.packing.filter(Boolean)).size!==s.packing.filter(Boolean).length))return false;
  const sections=['intro','claim','routes','catalogo','pedido','sobre'];
  if(s.layout!==undefined&&(!Array.isArray(s.layout)||s.layout.length!==6||
  !sections.every(id=>s.layout.some(x=>x?.id===id&&typeof x.show==='boolean'))||
