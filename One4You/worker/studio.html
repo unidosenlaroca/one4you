@@ -192,6 +192,20 @@ body[data-hover=none] :is(.card,.bag):is(:hover,:focus-visible) img{transform:no
 #draft button{padding:8px 12px;border:1px solid #fff8;border-radius:22px;font-size:14px}
 #draft iframe{width:100%;height:100%;margin:auto;max-width:100%;border:0;background:white}
 @media(max-width:700px){#studio .layoutline{gap:5px;padding:12px 6px}#studio .layoutline small{display:none}#studio .work .layoutline button{padding:8px 10px}.tools{gap:5px}#studio .tools button{padding:8px 10px;font-size:12px}#draft>div{gap:5px}#draft button{font-size:12px}}
+
+/* Reserve a centered lane including the full travel of the carousel. */
+.pin .endtitle{gap:min(31vw,54svh);justify-content:center}
+.pin .endtitle span{flex:none;width:calc((94% - min(31vw,54svh))/2);white-space:nowrap}
+.pin .product{width:min(24vw,43svh);height:46svh}
+.pin .product .feature{display:flex;align-items:center;justify-content:center}
+.pin .product .feature img{width:100%;height:100%;max-width:100%;min-width:0;object-fit:contain}
+.pin .floor{width:min(20vw,34svh)}
+@media(max-aspect-ratio:11/10){
+ .pin .endtitle{gap:47svh}
+ .pin .endtitle span{width:92%}
+ .pin .product{width:min(78vw,55svh);height:36svh}
+ .pin .floor{width:min(52vw,31svh);top:69.5%}
+}
 </style>
 <script>
 (async()=>{
@@ -650,6 +664,23 @@ save.onclick=async()=>{
 };
 draw()
 }
+
+// Measure once per layout change, never during scroll.
+const finalHeading=$('.endtitle'),portrait=matchMedia('(max-aspect-ratio:11/10)');
+function fitTitle(){
+ finalHeading.style.removeProperty('font-size');
+ const size=parseFloat(getComputedStyle(finalHeading).fontSize);
+ let limit=portrait.matches?$('.pin').clientHeight*.066:size;
+ for(const part of finalHeading.children){
+  const range=document.createRange();range.selectNodeContents(part);
+  const width=range.getBoundingClientRect().width;
+  if(width)limit=Math.min(limit,size*part.clientWidth/width);
+ }
+ if(limit>0&&limit<size)finalHeading.style.fontSize=limit+'px'
+}
+fitTitle();
+document.fonts.ready.then(fitTitle);
+new ResizeObserver(fitTitle).observe($('.pin'));
 gsap.registerPlugin(ScrollTrigger);const media=gsap.matchMedia();
 media.add({motion:'(prefers-reduced-motion:no-preference)',reduce:'(prefers-reduced-motion:reduce)'},ctx=>{
 const flight=gsap.timeline({paused:true,defaults:{ease:'none'}}),set=gsap.set;
@@ -673,7 +704,7 @@ flight.fromTo('.dawn',{scale:1.22,xPercent:7},{xPercent:-6,scale:1.16,duration:7
 .fromTo('.product',{x:()=>$('.jet').clientWidth*.18*fx.zoom/97,y:()=>$('.pin').clientHeight*.26-$('.jet').clientWidth*.101*fx.zoom/97,scale:.09,autoAlpha:0},{autoAlpha:1,scale:.15,duration:1},85)
 .to('.product',{x:0,y:()=>$('.pin').clientHeight*.14,scale:.35,duration:4,ease:'power1.in'},86)
 .to('.product',{y:0,scale:1,duration:5,ease:'power1.out'},90)
-.to('.product img,.feature.pending',{y:-fx.bounce+'svh',duration:1.8,ease:'power1.out',repeat:1,yoyo:true},95)
+.to('.product img,.feature.pending',{y:()=>-Math.min(fx.bounce,portrait.matches?3.5:9)+'svh',duration:1.8,ease:'power1.out',repeat:1,yoyo:true},95)
 .to('.floor',{opacity:.62,duration:5},90)
 .to('.land,.sky,.skip',{opacity:0,duration:7},91)
 .to('.endtitle',{opacity:1,duration:5},94)
@@ -683,8 +714,8 @@ flight.fromTo(dots,{autoAlpha:0},{autoAlpha:1,duration:3},97);
 slides.forEach((el,i)=>{
 if(!i)return;
 let time=106+(i-1)*22;
-flight.to(slides[i-1],{xPercent:fx.slide==='side'?-25:0,yPercent:fx.slide==='up'?-25:0,scale:fx.slide==='zoom'?1.2:1,opacity:0,duration:6,ease:'power1.in'},time)
-.fromTo(el,{xPercent:fx.slide==='side'?25:0,yPercent:fx.slide==='up'?25:0,scale:fx.slide==='zoom'?.76:1,opacity:0},{xPercent:0,yPercent:0,scale:1,opacity:1,duration:6,ease:'power1.out',immediateRender:false},time+2)
+flight.to(slides[i-1],{xPercent:fx.slide==='side'?-8:0,yPercent:fx.slide==='up'?-8:0,scale:fx.slide==='zoom'?1.08:1,opacity:0,duration:6,ease:'power1.in'},time)
+.fromTo(el,{xPercent:fx.slide==='side'?8:0,yPercent:fx.slide==='up'?8:0,scale:fx.slide==='zoom'?.76:1,opacity:0},{xPercent:0,yPercent:0,scale:1,opacity:1,duration:6,ease:'power1.out',immediateRender:false},time+2)
 });
 flight.to({x:0},{x:1,duration:6},100+(slides.length-1)*22);
 flight.eventCallback('onUpdate',()=>{let i=Math.max(0,Math.min(slides.length-1,Math.floor((flight.time()-110)/22)+1));[...dots.children].forEach((b,k)=>b.classList.toggle('on',k===i))});
