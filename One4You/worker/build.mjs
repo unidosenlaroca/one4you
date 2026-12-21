@@ -56,6 +56,7 @@ try {
   const assets = {};
   if (vercel) {
     mkdirSync('vercel-public',{recursive:true});
+    cpSync("worker/favicon.ico","vercel-public/favicon.ico");
     // Serve studio scripts and styles from the same origin under the existing CSP.
     for (const route of ['/', '/admin']) {
       let n = 0, styles = '';
@@ -67,7 +68,7 @@ try {
         styles += '<link rel="stylesheet" href="/' + name + '">';
         return '';
       });
-      files[route] = files[route].replace("</head>", styles + "</head>");
+      files[route] = files[route].replace("</head>", styles + '<link rel="icon" href="/favicon.ico?v=1" sizes="16x16 32x32 48x48 64x64"></head>');
     }
     cpSync('dist/assets','vercel-public/assets',{recursive:true});
     for (const file of ['privacy.css','privacy.js','login.js']) {
