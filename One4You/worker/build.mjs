@@ -26,6 +26,10 @@ try {
       .replaceAll("videos[produto.foto]",'produto.video')
       .replaceAll("fotosDeVitrine[produto.foto]",'produto.vitrine');
   let page = content.page.replace('<script defer="" src="catalogo.js?v=8"></script>', '<script src="/conteudo.js" defer></script><script defer src="/catalogo.js?v=15"></script>');
+  const studio = readFileSync('worker/studio.html','utf8');
+  page = studio.replace("const mode='local'", "const mode='public'")
+      .replace('<script>\n(async()=>{','<script src="/conteudo.js"></script><script>\n(async()=>{');
+  if (!page.includes('src="/conteudo.js"')) throw Error('Conteúdo não conectado');
   if (vercel) {
     page = page.replace('</footer>', '<div class="privacy-links"><a href="/privacidade">Privacidade</a><button type="button" id="privacy-preferences">Preferências de cookies</button></div></footer>');
     page = page.replace('</head>', '<link rel="stylesheet" href="/privacy.css"><script src="/privacy.js" defer></script></head>');
@@ -47,10 +51,24 @@ try {
     '/admin.js':videoUrlCode + '\n' + readFileSync('worker/admin.js','utf8'),
     '/admin.css':readFileSync('worker/admin.css','utf8'),
   };
+  files['/admin']=studio.replace("const mode='local'", "const mode='admin'");
   const types = {'.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.mp4':'video/mp4'};
   const assets = {};
   if (vercel) {
     mkdirSync('vercel-public',{recursive:true});
+    // Serve studio scripts and styles from the same origin under the existing CSP.
+    for (const route of ['/', '/admin']) {
+      let n = 0, styles = '';
+      files[route] = files[route].replace(/<(script|style)>([\s\S]*?)<\/\1>/g, (_, tag, source) => {
+        const js = tag === 'script';
+        const name = 'studio-' + (route === '/' ? 'shop' : 'editor') + '-' + n++ + (js ? '.js' : '.css');
+        writeFileSync('vercel-public/' + name, source);
+        if (js) return '<script src="/' + name + '"></script>';
+        styles += '<link rel="stylesheet" href="/' + name + '">';
+        return '';
+      });
+      files[route] = files[route].replace("</head>", styles + "</head>");
+    }
     cpSync('dist/assets','vercel-public/assets',{recursive:true});
     for (const file of ['privacy.css','privacy.js','login.js']) {
       cpSync('server/' + file,'vercel-public/' + file);
@@ -72,3 +90,4 @@ try {
 } finally {
   rmSync(tmp,{recursive:true,force:true});
 }
+

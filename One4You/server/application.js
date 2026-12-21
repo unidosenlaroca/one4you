@@ -94,6 +94,7 @@ function secureResponse(response, privateRoute, head) {
     privateRoute ? "style-src 'self'" : "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data:",
     "media-src 'self' https:",
+    "font-src 'self' data:",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",

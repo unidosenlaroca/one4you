@@ -8,6 +8,34 @@ function validLink(value, local = false) {
     (local && /^[\w.-]+(?:\/[\w.-]+)*(?:\?v=\d+)?$/.test(value)));
 }
 
+function validStudio(data){
+ const s=data.studio;
+ if(s==null)return true;
+ const ids=new Set(data.produtos.map(p=>p.uid));
+ const txt=(t,n=5000)=>typeof t==='string'&&t.length<=n;
+ const img=v=>!v||validLink(v,true);
+ const color=v=>/^#[0-9a-f]{6}$/i.test(v);
+ const list=(xs,fn)=>Array.isArray(xs)&&xs.length<=200&&xs.every(x=>x&&ids.has(x.id)&&fn(x));
+ const place=x=>/^[a-z0-9]{2,5}$/i.test(x.code)&&color(x.tone)&&img(x.image)&&img(x.background)&&(x.strength===undefined||range(x.strength,0,100));
+ const values=(obj,fn)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.values(obj).every(v=>fn(v));
+ const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+ const sections=['intro','claim','routes','catalogo','pedido','sobre'];
+ if(s.layout!==undefined&&(!Array.isArray(s.layout)||s.layout.length!==6||
+ !sections.every(id=>s.layout.some(x=>x?.id===id&&typeof x.show==='boolean'))||
+ !s.layout.some(x=>x.show&&(x.id!=='claim'||s.belt?.length)&&(x.id!=='routes'||s.routes?.length))))return false;
+ const fonts=['F','D','Georgia','Arial','Verdana','Trebuchet MS','Times New Roman'];
+ const t=s.type,m=s.motion;
+ if(t!==undefined&&(!fonts.includes(t?.display)||!fonts.includes(t.body)||!['hero','titles','bodySize','card','buttons'].every(k=>range(t[k],80,120))))return false;
+ const options={approach:['normal','linear','cinema','none'],exit:['right','fade'],slide:['side','up','fade','zoom'],belt:['scroll','manual'],snap:['yes','no'],route:['left','up','fade','manual'],hover:['zoom','lift','none']};
+ const limits={entryX:[-48,-12],entryY:[-62,-25],angle:[-12,6],zoom:[75,100],smoke:[0,100],bounce:[0,9],depth:[0,55],arc:[-3,5],pan:[0,3],tilt:[-20,20]};
+ if(m!==undefined&&(!Object.entries(options).every(([k,v])=>v.includes(m?.[k]))||!Object.entries(limits).every(([k,v])=>range(m[k],...v))))return false;
+ return ids.size===data.produtos.length&&data.produtos.every(p=>txt(p.uid,80)&&p.uid&&img(p.destaque))&&
+ list(s.hero,x=>img(x.image))&&s.hero.length>=1&&s.hero.length<=3&&new Set(s.hero.map(x=>x.id)).size===s.hero.length&&
+ list(s.belt,x=>place(x)&&txt(x.origin,100))&&list(s.routes,x=>place(x)&&txt(x.place,100)&&txt(x.title)&&txt(x.desc))&&
+ values(s.text,txt)&&values(s.labels,txt)&&values(s.images,v=>!v||validLink(v))&&values(s.links,v=>validLink(v))&&values(s.colors,color)&&
+ ['hero','belt','routes'].every(k=>Number.isFinite(s.speed?.[k])&&s.speed[k]>=10&&s.speed[k]<=1000);
+}
+
 function validate(data) {
   if (!data || !Array.isArray(data.produtos) || data.produtos.length > 200 || !data.values) return false;
   if (data.contact && (!validLink(data.contact) || !data.contact.startsWith('https://'))) return false;
@@ -132,7 +160,7 @@ export default {
         let body;
         try { body = JSON.parse(raw); } catch { return json({error:'JSON inválido.'},400); }
         const {revision,data} = body ?? {};
-        if (!Number.isInteger(revision) || revision < 0 || !validate(data)) return json({error:'Confira as categorias, os campos obrigatórios, os links, as fotos e os preços.'},400);
+        if (!Number.isInteger(revision) || revision < 0 || !validate(data) || !validStudio(data)) return json({error:'Confira as categorias, os campos obrigatórios, os links, as fotos e os preços.'},400);
         const saved = await current(env);
         if (revision !== saved.revision) return contentConflict();
         const existingVideos = new Set(saved.data.produtos.map(product => product.video?.arquivo));
@@ -188,3 +216,4 @@ export default {
     return new Response(method==='HEAD'?null:body,{headers:{...noCache,'Content-Type':type+'; charset=utf-8'}});
   }
 };
+
